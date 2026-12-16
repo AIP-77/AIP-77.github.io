@@ -18,6 +18,20 @@
     --input-bg: #ffffff;
     --input-border: #cccccc;
     --hover-bg: #f5f5f5;
+    --modal-bg: #ffffff;
+    --modal-text: #1c1e21;
+    --modal-muted: #64748b;
+    --modal-border: #e2e8f0;
+    --modal-surface: #f8fafc;
+    --modal-header-bg: linear-gradient(135deg, #e0f2fe 0%, #dbeafe 100%);
+    --modal-header-border: #93c5fd;
+    --modal-header-title: #1e3a8a;
+    --modal-header-subtitle: #1d4ed8;
+    --modal-close-bg: rgba(255, 255, 255, 0.75);
+    --modal-close-color: #1e3a8a;
+    --modal-accent-bg: #fff8e1;
+    --modal-accent-border: #f9a825;
+    --modal-accent-text: #7a5a00;
 }
 
 * { 
@@ -238,11 +252,35 @@ select, input {
     cursor: not-allowed; 
 }
 
-.version-info { 
-    font-size: 12px; 
-    color: var(--tg-hint-color); 
-    margin: 5px 0; 
-    text-align: center; 
+.version-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin: 4px 0 8px;
+}
+
+.version-info {
+    font-size: 12px;
+    color: var(--tg-hint-color);
+    margin: 0;
+    text-align: center;
+}
+
+.info-pill-btn {
+    border: 1px solid var(--card-border);
+    background: var(--card-bg);
+    color: var(--tg-text-color);
+    border-radius: 999px;
+    padding: 3px 10px;
+    font-size: 12px;
+    cursor: pointer;
+    font-family: inherit;
+}
+
+.info-pill-btn:hover {
+    background: var(--hover-bg);
 }
 
 .footer { 
@@ -907,8 +945,8 @@ select, input {
     border: 1px solid var(--card-border);
 }
 
-/* Модальное окно "Внимание" (нормативы) */
-#info-view .norm-modal-overlay {
+/* Модальные окна (информация и справка) */
+.norm-modal-overlay {
     position: fixed;
     inset: 0;
     background: rgba(15, 23, 42, 0.6);
@@ -917,69 +955,62 @@ select, input {
     align-items: center;
     justify-content: center;
     z-index: 1000;
-    padding: 20px;
-    padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px));
+    padding: 16px;
+    padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.25s ease;
 }
-#info-view .norm-modal-overlay.active {
+.norm-modal-overlay.active {
     opacity: 1;
     pointer-events: auto;
 }
-#info-view .norm-modal {
-    background: #ffffff;
+.norm-modal {
+    background: var(--modal-bg);
+    color: var(--modal-text);
+    border: 1px solid var(--modal-border);
     border-radius: 18px;
     max-width: 520px;
     width: 100%;
     display: flex;
     flex-direction: column;
-    max-height: 100%;
+    max-height: min(88vh, 100%);
     box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35);
     overflow: hidden;
     transform: scale(0.92) translateY(20px);
     transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
     position: relative;
 }
-#info-view .norm-modal-overlay.active .norm-modal { transform: scale(1) translateY(0); }
-#info-view .norm-modal-header {
+.norm-modal-overlay.active .norm-modal { transform: scale(1) translateY(0); }
+.norm-modal-header {
     display: flex;
     align-items: center;
-    gap: 14px;
-    padding: 22px 24px 16px;
-    background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
-    border-bottom: 1px solid #fcd34d;
-}
-#info-view .norm-modal-icon {
-    width: 48px; height: 48px;
-    border-radius: 12px;
-    background: white;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    gap: 12px;
+    padding: 18px 48px 14px 20px;
+    background: var(--modal-header-bg);
+    border-bottom: 1px solid var(--modal-header-border);
     flex-shrink: 0;
-    box-shadow: 0 2px 8px rgba(245, 158, 11, 0.25);
 }
-#info-view .norm-modal-icon svg { width: 28px; height: 28px; color: #d97706; }
-#info-view .norm-modal-title {
-    font-size: 20px;
+.norm-modal-title {
+    font-size: 18px;
     font-weight: 700;
-    color: #78350f;
+    color: var(--modal-header-title);
+    line-height: 1.25;
 }
-#info-view .norm-modal-subtitle {
-    font-size: 13px;
-    color: #92400e;
+.norm-modal-subtitle {
+    font-size: 12.5px;
+    color: var(--modal-header-subtitle);
     margin-top: 2px;
 }
-#info-view .norm-modal-close {
+.norm-modal-close {
     position: absolute;
-    top: 14px;
-    right: 14px;
-    width: 34px; height: 34px;
+    top: 12px;
+    right: 12px;
+    width: 32px; height: 32px;
     border-radius: 50%;
     border: none;
-    background: rgba(255,255,255,0.7);
-    color: #78350f;
+    background: var(--modal-close-bg);
+    color: var(--modal-close-color);
     cursor: pointer;
     display: flex;
     align-items: center;
@@ -987,47 +1018,113 @@ select, input {
     transition: all 0.2s;
     z-index: 2;
 }
-#info-view .norm-modal-close:hover { background: #ffffff; }
-#info-view .norm-modal-body {
-    padding: 24px;
+.norm-modal-close:hover { opacity: 0.85; }
+.norm-modal-body {
+    padding: 16px 20px;
     overflow-y: auto;
     flex: 1 1 auto;
     min-height: 0;
 }
-#info-view .norm-modal-placeholder {
-    background: #fffbeb;
-    border: 1px dashed #fcd34d;
-    border-radius: 10px;
-    padding: 20px;
-    text-align: center;
-    color: #92400e;
-    font-size: 14px;
-    line-height: 1.6;
-    white-space: pre-line;
-}
-#info-view .norm-modal-placeholder .norm-placeholder-icon {
-    font-size: 32px;
-    margin-bottom: 8px;
-    opacity: 0.7;
-}
-#info-view .norm-modal-footer {
-    padding: 16px 24px 22px;
+.info-modal-content {
+    text-align: left;
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: var(--modal-text);
     display: flex;
-    justify-content: flex-end;
-    border-top: 1px solid #f1f5f9;
+    flex-direction: column;
+    gap: 12px;
 }
-#info-view .norm-modal-btn {
-    padding: 10px 22px;
+.info-modal-lead {
+    margin: 0;
+}
+.info-modal-section-title {
+    font-weight: 700;
+    font-size: 13.5px;
+    margin-bottom: 6px;
+    color: var(--modal-text);
+}
+.info-modal-list {
+    margin: 0;
+    padding-left: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+.info-modal-highlight {
+    background: var(--modal-accent-bg);
+    border-left: 3px solid var(--modal-accent-border);
+    color: var(--modal-accent-text);
+    border-radius: 6px;
+    padding: 10px 12px;
+    font-size: 13px;
+    line-height: 1.45;
+}
+.info-modal-reminder {
+    background: var(--modal-surface);
+    border: 1px solid var(--modal-border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: var(--modal-text);
+}
+.info-modal-details {
+    margin-top: 6px;
+}
+.info-modal-details summary {
+    cursor: pointer;
+    color: var(--tg-button-color);
+    font-weight: 600;
+    font-size: 12.5px;
+}
+.info-modal-formula {
+    margin-top: 6px;
+    color: var(--modal-muted);
+    font-size: 12px;
+}
+.info-modal-fallback {
+    text-align: left;
+    white-space: pre-line;
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: var(--modal-text);
+    word-break: break-word;
+}
+.norm-modal-footer {
+    padding: 12px 20px 16px;
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+    align-items: center;
+    border-top: 1px solid var(--modal-border);
+    background: var(--modal-bg);
+    flex-shrink: 0;
+}
+.norm-modal-download-btn {
+    background: var(--tg-button-color);
+    color: var(--tg-button-text-color);
+    border: none;
+    border-radius: 10px;
+    padding: 10px 16px;
+    font-size: 14px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    flex: 1 1 auto;
+    text-align: center;
+}
+.norm-modal-download-btn:hover { opacity: 0.92; }
+.norm-modal-btn {
+    padding: 10px 18px;
     border-radius: 10px;
     font-size: 14px;
     font-weight: 600;
     font-family: inherit;
     cursor: pointer;
     transition: all 0.2s;
-    border: 1px solid transparent;
-    background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
-    color: #ffffff;
-    box-shadow: 0 2px 6px rgba(245, 158, 11, 0.3);
+    border: 1px solid var(--modal-border);
+    background: var(--modal-surface);
+    color: var(--modal-text);
 }
 
 /* Баннер «Доступна новая версия» */
@@ -1035,8 +1132,9 @@ select, input {
     display: flex;
     align-items: center;
     gap: 10px;
-    background: #e3f2fd;
-    border: 1px solid #90caf9;
+    background: var(--modal-header-bg);
+    border: 1px solid var(--modal-header-border);
+    color: var(--modal-header-title);
     border-radius: 10px;
     padding: 10px 12px;
     margin-bottom: 12px;
@@ -1108,7 +1206,7 @@ select, input {
     text-align: center;
     font-size: 14px;
     line-height: 1.7;
-    color: #1e293b;
+    color: var(--modal-text);
 }
 #info-view .norm-certificate-name-input {
     width: 100%;
@@ -1138,7 +1236,10 @@ select, input {
 </div>
 
     <h1>📊 Персональная панель</h1>
-    <div id="version-info" class="version-info">(🛠 V.1.4 🛠)</div>
+    <div class="version-row">
+        <div id="version-info" class="version-info">(🛠 V.1.4 🛠)</div>
+        <button id="openInfoModalBtn" class="info-pill-btn" type="button">ℹ Информация</button>
+    </div>
 
     <!-- Баннер «Доступна новая версия» (появляется сам, когда в info.json версия новее) -->
     <div id="update-banner" class="update-banner hidden">
@@ -1348,37 +1449,6 @@ select, input {
             </div>
         </div>
 
-        <!-- Модальное окно "Внимание" (показывается 1 раз за сессию) -->
-        <div id="norm-attention-modal" class="norm-modal-overlay">
-            <div class="norm-modal" role="dialog" aria-modal="true" aria-labelledby="norm-modal-title">
-                <button id="norm-modal-close" class="norm-modal-close" type="button" aria-label="Закрыть">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
-                </button>
-                <div class="norm-modal-header">
-                    <div class="norm-modal-icon">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
-                            <line x1="12" y1="9" x2="12" y2="13"/>
-                            <line x1="12" y1="17" x2="12.01" y2="17"/>
-                        </svg>
-                    </div>
-                    <div>
-                        <div id="norm-modal-title" class="norm-modal-title">Внимание</div>
-                        <div class="norm-modal-subtitle">Важная информация</div>
-                    </div>
-                </div>
-                <div class="norm-modal-body">
-                    <div class="norm-modal-placeholder">
-                        <div class="norm-placeholder-icon">📢</div>
-                        <div id="norm-modal-text"></div>
-                    </div>
-                </div>
-                <div class="norm-modal-footer">
-                    <button id="norm-modal-ok" class="norm-modal-btn" type="button">Понятно</button>
-                </div>
-            </div>
-        </div>
-
         <!-- Справка об ознакомлении (для скриншота) -->
         <div id="norm-certificate-overlay" class="norm-modal-overlay">
             <div class="norm-modal">
@@ -1442,6 +1512,28 @@ select, input {
 <div class="bottom-actions">
     <a id="downloadAppBtn" class="download-app-btn" href="https://aip-77.github.io/SAIS-Panel-1.4-debug.apk" target="_blank" rel="noopener" download>📱 Скачать приложение для Android (v1.4)</a>
     <button id="clearCacheBtn" class="clear-cache-btn">🗑 Очистить кэш и перезапустить</button>
+</div>
+
+<!-- Информационное модальное окно (доступно на любой вкладке) -->
+<div id="norm-attention-modal" class="norm-modal-overlay">
+    <div class="norm-modal" role="dialog" aria-modal="true" aria-labelledby="norm-modal-title">
+        <button id="norm-modal-close" class="norm-modal-close" type="button" aria-label="Закрыть">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+        <div class="norm-modal-header">
+            <div>
+                <div id="norm-modal-title" class="norm-modal-title">Внимание</div>
+                <div id="norm-modal-subtitle" class="norm-modal-subtitle">Важная информация</div>
+            </div>
+        </div>
+        <div class="norm-modal-body">
+            <div id="norm-modal-text" class="info-modal-content"></div>
+        </div>
+        <div class="norm-modal-footer">
+            <button id="norm-modal-download" class="norm-modal-download-btn hidden" type="button">⬇ Скачать</button>
+            <button id="norm-modal-ok" class="norm-modal-btn" type="button">Понятно</button>
+        </div>
+    </div>
 </div>
 
 <script>
@@ -2808,12 +2900,40 @@ function applyTelegramTheme() {
         root.style.setProperty('--input-bg', '#2f2f2f');
         root.style.setProperty('--input-border', '#444444');
         root.style.setProperty('--hover-bg', '#333333');
+        root.style.setProperty('--modal-bg', '#1e1e1e');
+        root.style.setProperty('--modal-text', '#f1f5f9');
+        root.style.setProperty('--modal-muted', '#94a3b8');
+        root.style.setProperty('--modal-border', '#334155');
+        root.style.setProperty('--modal-surface', '#2a2a2a');
+        root.style.setProperty('--modal-header-bg', 'linear-gradient(135deg, #1e293b 0%, #1e3a5f 100%)');
+        root.style.setProperty('--modal-header-border', '#334155');
+        root.style.setProperty('--modal-header-title', '#e2e8f0');
+        root.style.setProperty('--modal-header-subtitle', '#93c5fd');
+        root.style.setProperty('--modal-close-bg', 'rgba(255,255,255,0.12)');
+        root.style.setProperty('--modal-close-color', '#e2e8f0');
+        root.style.setProperty('--modal-accent-bg', 'rgba(245, 158, 11, 0.14)');
+        root.style.setProperty('--modal-accent-border', '#f59e0b');
+        root.style.setProperty('--modal-accent-text', '#fde68a');
     } else {
         root.style.setProperty('--card-bg', '#ffffff');
         root.style.setProperty('--card-border', '#e0e0e0');
         root.style.setProperty('--input-bg', '#ffffff');
         root.style.setProperty('--input-border', '#cccccc');
         root.style.setProperty('--hover-bg', '#f5f5f5');
+        root.style.setProperty('--modal-bg', '#ffffff');
+        root.style.setProperty('--modal-text', '#1c1e21');
+        root.style.setProperty('--modal-muted', '#64748b');
+        root.style.setProperty('--modal-border', '#e2e8f0');
+        root.style.setProperty('--modal-surface', '#f8fafc');
+        root.style.setProperty('--modal-header-bg', 'linear-gradient(135deg, #e0f2fe 0%, #dbeafe 100%)');
+        root.style.setProperty('--modal-header-border', '#93c5fd');
+        root.style.setProperty('--modal-header-title', '#1e3a8a');
+        root.style.setProperty('--modal-header-subtitle', '#1d4ed8');
+        root.style.setProperty('--modal-close-bg', 'rgba(255, 255, 255, 0.75)');
+        root.style.setProperty('--modal-close-color', '#1e3a8a');
+        root.style.setProperty('--modal-accent-bg', '#fff8e1');
+        root.style.setProperty('--modal-accent-border', '#f9a825');
+        root.style.setProperty('--modal-accent-text', '#7a5a00');
     }
 }
 
@@ -2828,6 +2948,26 @@ function isColorDark(color) {
 }
 
 const APP_INFO_URL = 'https://raw.githubusercontent.com/AIP-77/AIP-77.github.io/main/archive/info.json';
+const DEFAULT_APK_URL = 'https://aip-77.github.io/SAIS-Panel-1.4-debug.apk';
+const DEFAULT_ANNOUNCEMENT = 'С 1 июля 2026 вступили в силу новые расценки на оплату работ,\nа также изменились нормативы на некоторые виды работ.\n2026.07.07';
+
+let cachedAppInfo = null;
+let appInfoPromise = null;
+let currentModalApkUrl = DEFAULT_APK_URL;
+let infoModalSetupDone = false;
+
+function openExternalUrl(url) {
+    if (!url) return;
+    if (window.Telegram && Telegram.WebApp && typeof Telegram.WebApp.openLink === 'function') {
+        try {
+            Telegram.WebApp.openLink(url);
+            return;
+        } catch (e) {
+            console.warn('Telegram.WebApp.openLink fallback:', e);
+        }
+    }
+    window.open(url, '_blank', 'noopener');
+}
 
 function applyDownloadAppInfo(info) {
     const btn = document.getElementById('downloadAppBtn');
@@ -2838,15 +2978,187 @@ function applyDownloadAppInfo(info) {
     }
 }
 
-function refreshDownloadAppLink() {
-    fetch(APP_INFO_URL)
-        .then(res => (res.ok ? res.json() : null))
-        .then(info => { if (info) applyDownloadAppInfo(info); })
-        .catch(() => {});
+function isNewerVersion(remote, local) {
+    const a = String(remote).split('.').map(Number);
+    const b = String(local).split('.').map(Number);
+    for (let i = 0; i < Math.max(a.length, b.length); i++) {
+        const x = a[i] || 0;
+        const y = b[i] || 0;
+        if (x > y) return true;
+        if (x < y) return false;
+    }
+    return false;
+}
+
+function checkForUpdate(info) {
+    try {
+        if (!info || !info.latestVersion || !info.apkUrl) return;
+        if (!isNewerVersion(info.latestVersion, APP_VERSION)) return;
+        const banner = document.getElementById('update-banner');
+        if (!banner) return;
+        document.getElementById('update-banner-text').textContent = `Доступна новая версия приложения — ${info.latestVersion}`;
+        document.getElementById('update-banner-link').href = info.apkUrl;
+        banner.classList.remove('hidden');
+    } catch (e) {
+        console.warn('checkForUpdate:', e);
+    }
+}
+
+function linkify(text) {
+    const escaped = escapeHtmlText(String(text));
+    return escaped.replace(/(https?:\/\/[^\s]+)/g, '<a href="$1" target="_blank" rel="noopener" style="color:var(--tg-button-color); word-break: break-all;">$1</a>');
+}
+
+async function getAppInfo() {
+    if (cachedAppInfo) return cachedAppInfo;
+    if (!appInfoPromise) {
+        appInfoPromise = fetch(APP_INFO_URL)
+            .then(res => {
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                return res.json();
+            })
+            .then(info => {
+                cachedAppInfo = info;
+                return info;
+            })
+            .catch(err => {
+                console.warn('info.json не удалось загрузить:', err.message);
+                appInfoPromise = null;
+                return null;
+            });
+    }
+    return appInfoPromise;
+}
+
+function renderInfoModal(info) {
+    const titleEl = document.getElementById('norm-modal-title');
+    const subtitleEl = document.getElementById('norm-modal-subtitle');
+    const textEl = document.getElementById('norm-modal-text');
+    const dlBtn = document.getElementById('norm-modal-download');
+    const okBtn = document.getElementById('norm-modal-ok');
+    if (!titleEl || !subtitleEl || !textEl || !dlBtn || !okBtn) return;
+
+    const modal = info && info.modal && typeof info.modal === 'object' ? info.modal : null;
+    if (modal) {
+        titleEl.textContent = modal.title || 'Внимание';
+        if (modal.subtitle) {
+            subtitleEl.textContent = modal.subtitle;
+            subtitleEl.classList.remove('hidden');
+        } else {
+            subtitleEl.textContent = '';
+            subtitleEl.classList.add('hidden');
+        }
+        const parts = [];
+        if (modal.lead) {
+            parts.push(`<p class="info-modal-lead">${escapeHtmlText(modal.lead)}</p>`);
+        }
+        if (Array.isArray(modal.changes) && modal.changes.length) {
+            const sectionTitle = modal.changesTitle
+                ? `<div class="info-modal-section-title">${escapeHtmlText(modal.changesTitle)}</div>`
+                : '';
+            const itemsHtml = modal.changes
+                .map(item => `<li>${escapeHtmlText(item)}</li>`)
+                .join('');
+            parts.push(`<div>${sectionTitle}<ul class="info-modal-list">${itemsHtml}</ul></div>`);
+        }
+        if (modal.highlightText) {
+            const hlTitle = modal.highlightTitle
+                ? `<strong>${escapeHtmlText(modal.highlightTitle)}:</strong> `
+                : '';
+            parts.push(`<div class="info-modal-highlight">${hlTitle}${escapeHtmlText(modal.highlightText)}</div>`);
+        }
+        if (modal.reminderText || modal.formulaText) {
+            const remTitle = modal.reminderTitle
+                ? `<strong>${escapeHtmlText(modal.reminderTitle)}:</strong> `
+                : '';
+            const remText = modal.reminderText ? escapeHtmlText(modal.reminderText) : '';
+            const detailsHtml = modal.formulaText
+                ? `<details class="info-modal-details"><summary>${escapeHtmlText(modal.formulaSummary || 'Как считается?')}</summary><div class="info-modal-formula">${escapeHtmlText(modal.formulaText)}</div></details>`
+                : '';
+            parts.push(`<div class="info-modal-reminder">${remTitle}${remText}${detailsHtml}</div>`);
+        }
+        textEl.innerHTML = parts.join('');
+    } else {
+        titleEl.textContent = 'Внимание';
+        subtitleEl.textContent = 'Важная информация';
+        subtitleEl.classList.remove('hidden');
+        const fallbackText = String((info && info.announcement) ?? DEFAULT_ANNOUNCEMENT).trim();
+        textEl.innerHTML = `<div class="info-modal-fallback">${linkify(fallbackText)}</div>`;
+    }
+
+    const hasApk = !!(info && info.apkUrl);
+    const isNativeApp = !!window.Capacitor;
+    const hasNewerApk = hasApk && info.latestVersion && isNewerVersion(info.latestVersion, APP_VERSION);
+    const showDownload = hasApk && (!isNativeApp || hasNewerApk);
+
+    if (showDownload) {
+        currentModalApkUrl = info.apkUrl;
+        dlBtn.textContent = info.latestVersion ? `⬇ Скачать ${info.latestVersion}` : '⬇ Скачать';
+        dlBtn.classList.remove('hidden');
+        okBtn.textContent = 'Позже';
+    } else {
+        dlBtn.classList.add('hidden');
+        okBtn.textContent = 'Понятно';
+    }
+}
+
+async function openInfoModal(forceShow = false) {
+    const info = cachedAppInfo || await getAppInfo();
+    const modalKey = (info && info.modal && info.modal.id)
+        ? String(info.modal.id)
+        : String((info && info.announcement) ?? DEFAULT_ANNOUNCEMENT).trim();
+    if (!modalKey) return;
+    if (!forceShow && localStorage.getItem('normAnnouncementShown') === modalKey) return;
+    localStorage.setItem('normAnnouncementShown', modalKey);
+    renderInfoModal(info);
+    const modalOverlay = document.getElementById('norm-attention-modal');
+    if (modalOverlay) modalOverlay.classList.add('active');
+}
+
+function setupInfoModal() {
+    if (infoModalSetupDone) return;
+    infoModalSetupDone = true;
+    const modal = document.getElementById('norm-attention-modal');
+    if (!modal) return;
+    const closeModal = () => modal.classList.remove('active');
+
+    const closeBtn = document.getElementById('norm-modal-close');
+    const okBtn = document.getElementById('norm-modal-ok');
+    const dlBtn = document.getElementById('norm-modal-download');
+    const openBtn = document.getElementById('openInfoModalBtn');
+
+    if (closeBtn) closeBtn.addEventListener('click', closeModal);
+    if (okBtn) okBtn.addEventListener('click', closeModal);
+    if (dlBtn) dlBtn.addEventListener('click', () => openExternalUrl(currentModalApkUrl));
+    if (openBtn) openBtn.addEventListener('click', () => openInfoModal(true));
+
+    modal.addEventListener('click', (e) => {
+        if (e.target === modal) closeModal();
+    });
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && modal.classList.contains('active')) closeModal();
+    });
+
+    ['downloadAppBtn', 'update-banner-link'].forEach(id => {
+        const link = document.getElementById(id);
+        if (!link) return;
+        link.addEventListener('click', (e) => {
+            if (window.Telegram && Telegram.WebApp && typeof Telegram.WebApp.openLink === 'function') {
+                e.preventDefault();
+                openExternalUrl(link.href);
+            }
+        });
+    });
 }
 
 async function init() {
-    refreshDownloadAppLink();
+    setupInfoModal();
+    getAppInfo().then(info => {
+        if (info) {
+            applyDownloadAppInfo(info);
+            checkForUpdate(info);
+        }
+    });
     // Внутри Telegram: применяем тему и запоминаем ID пользователя для авто-входа
     if (window.Telegram && Telegram.WebApp) {
         try {
@@ -2874,6 +3186,7 @@ async function init() {
         try {
             await loadUserData();
             hideAuthForm();
+            setTimeout(() => openInfoModal(false), 300);
             return;
         } catch (err) {
             console.error('Ошибка автоматической авторизации:', err);
@@ -2989,10 +3302,6 @@ function switchTab(tabName) {
 // ============================================
 const Normatives = (() => {
     const RAW_URL = 'https://raw.githubusercontent.com/AIP-77/AIP-77.github.io/main/archive/standard.json';
-    const INFO_URL = 'https://raw.githubusercontent.com/AIP-77/AIP-77.github.io/main/archive/info.json';
-
-    // Текст объявления по умолчанию (если info.json недоступен или без поля announcement)
-    const DEFAULT_ANNOUNCEMENT = 'С 1 июля 2026 вступили в силу новые расценки на оплату работ,\nа также изменились нормативы на некоторые виды работ.\n2026.07.07';
 
     const DIRECTION_ICONS = {
         'Общие': { icon: '📋', color: '#64748b', bg: '#f1f5f9' },
@@ -3420,81 +3729,6 @@ const Normatives = (() => {
         });
     }
 
-    function setupModal() {
-        const modal = el('norm-attention-modal');
-        const closeModal = () => modal.classList.remove('active');
-
-        el('norm-modal-close').addEventListener('click', closeModal);
-        el('norm-modal-ok').addEventListener('click', closeModal);
-        modal.addEventListener('click', (e) => {
-            if (e.target === modal) closeModal();
-        });
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && modal.classList.contains('active')) closeModal();
-        });
-
-    }
-
-    // Ссылки в тексте объявления делаем кликабельными
-    function linkify(text) {
-        const escaped = String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-        return escaped.replace(/(https?:\/\/[^\s]+)/g, '<a href="$1" target="_blank" rel="noopener" style="color:#1a8cd8; word-break: break-all;">$1</a>');
-    }
-
-    // Показ объявления: один раз для каждого текста; если текст в info.json изменился — покажется снова
-    function maybeShowAnnouncement(text) {
-        if (!text) return;
-        if (localStorage.getItem('normAnnouncementShown') === text) return;
-        localStorage.setItem('normAnnouncementShown', text);
-        el('norm-modal-text').innerHTML = linkify(text);
-        setTimeout(() => el('norm-attention-modal').classList.add('active'), 300);
-    }
-
-    // Сравнение версий вида "1.2" / "1.10": true, если remote новее local
-    function isNewerVersion(remote, local) {
-        const a = String(remote).split('.').map(Number);
-        const b = String(local).split('.').map(Number);
-        for (let i = 0; i < Math.max(a.length, b.length); i++) {
-            const x = a[i] || 0;
-            const y = b[i] || 0;
-            if (x > y) return true;
-            if (x < y) return false;
-        }
-        return false;
-    }
-
-    // Проверка обновлений: если в info.json версия новее — показываем баннер со ссылкой на APK
-    function checkForUpdate(info) {
-        try {
-            if (!info || !info.latestVersion || !info.apkUrl) return;
-            if (!isNewerVersion(info.latestVersion, APP_VERSION)) return;
-            const banner = el('update-banner');
-            if (!banner) return;
-            el('update-banner-text').textContent = `Доступна новая версия приложения — ${info.latestVersion}`;
-            el('update-banner-link').href = info.apkUrl;
-            banner.classList.remove('hidden');
-        } catch (e) {
-            console.warn('checkForUpdate:', e);
-        }
-    }
-
-    // Объявление «Внимание» из отдельного файла info.json
-    // (меняется в GitHub без пересборки приложения)
-    async function loadInfo() {
-        try {
-            const res = await fetch(INFO_URL);
-            if (!res.ok) throw new Error('HTTP ' + res.status);
-            const info = await res.json();
-            applyDownloadAppInfo(info);
-            maybeShowAnnouncement(String(info.announcement ?? DEFAULT_ANNOUNCEMENT).trim());
-            checkForUpdate(info);
-            setupConfirm(info);
-        } catch (err) {
-            console.warn('info.json не удалось загрузить:', err.message);
-            maybeShowAnnouncement(DEFAULT_ANNOUNCEMENT);
-        }
-    }
-
     async function loadData() {
         try {
             const res = await fetch(RAW_URL);
@@ -3534,9 +3768,8 @@ const Normatives = (() => {
     function init() {
         if (initialized) return;
         initialized = true;
-        setupModal();
         setupConfirmListeners();
-        loadInfo();
+        getAppInfo().then(info => { if (info) setupConfirm(info); });
         loadData();
     }
 
@@ -3559,6 +3792,7 @@ async function submitAuthorization() {
         await loadUserData();
         localStorage.setItem('userAuthId', chatId);
         hideAuthForm();
+        setTimeout(() => openInfoModal(false), 300);
     } catch (err) {
         console.error('Ошибка авторизации:', err);
         localStorage.removeItem('userAuthId');
