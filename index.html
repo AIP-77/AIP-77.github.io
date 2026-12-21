@@ -455,7 +455,64 @@ select, input {
 .shift-type {
     font-size: 9px;
     opacity: 0.9;
-}  
+}
+
+.shift-timesheet-summary {
+    background: var(--hover-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin: 8px 0 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.shift-timesheet-stat {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--tg-text-color);
+}
+
+.shift-timesheet-value {
+    color: var(--tg-link-color);
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.shift-timesheet-sub {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 11.5px;
+    color: var(--tg-hint-color);
+}
+
+.shift-worked-hours {
+    display: inline-block;
+    margin-top: 2px;
+    padding: 1px 4px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1.2;
+    background: rgba(46, 125, 50, 0.14);
+    color: #2e7d32;
+}
+
+.shift-day .shift-worked-hours {
+    background: rgba(21, 101, 192, 0.14);
+    color: #0d47a1;
+}
+
+.shift-night .shift-worked-hours {
+    background: rgba(255, 255, 255, 0.18);
+    color: #e0f2fe;
+}
 
 /* === ФОРМА АВТОРИЗАЦИИ - ОДИН ЧИСТЫЙ БЛОК === */
 #auth-form {
@@ -1412,6 +1469,17 @@ select, input {
             <span id="currentShiftMonth">Загрузка...</span>
             <button id="nextShiftMonth">▶</button>
         </div>
+        <div id="shift-timesheet-summary" class="shift-timesheet-summary">
+            <div class="shift-timesheet-stat">
+                <span>⏱ Табельное время за месяц:</span>
+                <strong id="shift-month-total-hours" class="shift-timesheet-value">0 ч</strong>
+            </div>
+            <div class="shift-timesheet-sub">
+                <span>Отработано смен: <strong id="shift-month-worked-days">0</strong></span>
+                <span>·</span>
+                <span id="shift-month-rule-hint">Смена 12ч = 10,5ч</span>
+            </div>
+        </div>
         <div class="calendar" id="shiftCalendar"></div>
         <div style="margin-top: 10px; font-size: 12px; display: flex; gap: 15px; justify-content: center; flex-wrap: wrap;">
             <div style="display: flex; align-items: center; gap: 5px;">
@@ -1425,6 +1493,10 @@ select, input {
             <div style="display: flex; align-items: center; gap: 5px;">
                 <div style="width: 20px; height: 20px; background: var(--tg-bg-color); border-radius: 4px; border: 1px solid var(--tg-hint-color);"></div>
                 <span>Выходной</span>
+            </div>
+            <div style="display: flex; align-items: center; gap: 5px;">
+                <span id="shift-legend-hours" class="shift-worked-hours" style="margin-top: 0;">10,5ч</span>
+                <span>Отработано по табелю</span>
             </div>
         </div>
     </div>
@@ -2361,6 +2433,107 @@ async function loadRecordByDate(year, month, day) {
 }
 
  // === ГРАФИК СМЕН ===
+const monthlyRecordsCache = new Map();
+const SHIFT_FULL_DAY_SECONDS = 12 * 3600;
+const SHIFT_NORMALIZED_FULL_DAY_SECONDS = 10.5 * 3600; // 10 ч 30 мин
+const SHIFT_7_FULL_DAY_SECONDS = 8 * 3600; // 8 ч (исключение для 7-й смены)
+
+function calculateTimesheetSecondsForShift(rawSeconds, employeeShiftNumber) {
+    if (!rawSeconds || rawSeconds <= 0) return 0;
+    if (rawSeconds === SHIFT_FULL_DAY_SECONDS) {
+        return String(employeeShiftNumber || '').trim() === '7'
+            ? SHIFT_7_FULL_DAY_SECONDS
+            : SHIFT_NORMALIZED_FULL_DAY_SECONDS;
+    }
+    return rawSeconds;
+}
+
+function calculateMonthlyShiftTimesheet(records, employeeName, employeeShiftNumber) {
+    const maxRawByDate = {};
+    if (Array.isArray(records) && employeeName) {
+        records.forEach(record => {
+            if (record['Сотрудник'] !== employeeName) return;
+            if (String(record['Вид работ'] || '').trim() !== 'Рабочий день') return;
+            const dateStr = String(record['Рабочий день'] || '').trim();
+            if (!dateStr) return;
+            const tabStr = String(record['Время по табелю'] || record['Рабочее время'] || record['time'] || '').trim();
+            const rawSec = timeToSeconds(tabStr);
+            if (rawSec <= 0) return;
+            if (!maxRawByDate[dateStr] || rawSec > maxRawByDate[dateStr]) {
+                maxRawByDate[dateStr] = rawSec;
+            }
+        });
+    }
+
+    const byDate = {};
+    let totalSeconds = 0;
+    Object.keys(maxRawByDate).forEach(dateStr => {
+        const rawSeconds = maxRawByDate[dateStr];
+        const workedSeconds = calculateTimesheetSecondsForShift(rawSeconds, employeeShiftNumber);
+        byDate[dateStr] = { workedSeconds, rawSeconds };
+        totalSeconds += workedSeconds;
+    });
+
+    return {
+        byDate,
+        totalSeconds,
+        workedDays: Object.keys(byDate).length
+    };
+}
+
+function formatTimesheetDayBadge(seconds) {
+    if (!seconds || seconds <= 0) return '';
+    if (seconds === SHIFT_NORMALIZED_FULL_DAY_SECONDS) return '10,5ч';
+    if (seconds % 3600 === 0) return `${Math.round(seconds / 3600)}ч`;
+    if (seconds % 1800 === 0) {
+        const hrs = (seconds / 3600).toFixed(1).replace('.', ',');
+        return `${hrs}ч`;
+    }
+    const hrs = Math.floor(seconds / 3600);
+    const mins = Math.floor((seconds % 3600) / 60);
+    return `${hrs}:${String(mins).padStart(2, '0')}`;
+}
+
+function formatTimesheetTotal(seconds) {
+    if (!seconds || seconds <= 0) return '0 ч';
+    const totalHoursDecimal = Math.round((seconds / 3600) * 100) / 100;
+    const decimalStr = Number.isInteger(totalHoursDecimal)
+        ? String(totalHoursDecimal)
+        : totalHoursDecimal.toFixed(2).replace(/0$/, '').replace('.', ',');
+    const hrs = Math.floor(seconds / 3600);
+    const mins = Math.floor((seconds % 3600) / 60);
+    if (mins === 0) return `${decimalStr} ч`;
+    return `${decimalStr} ч (${hrs} ч ${String(mins).padStart(2, '0')} мин)`;
+}
+
+async function getMonthlyRecordsSafe(year, month) {
+    const key = `${year}-${String(month).padStart(2, '0')}`;
+    if (monthlyRecordsCache.has(key)) {
+        return monthlyRecordsCache.get(key);
+    }
+    // Если совпадает с уже загруженным currentMonthData — переиспользуем без лишнего запроса
+    if (currentMonthData) {
+        const existing = normalizeRecords(currentMonthData);
+        const sample = existing.find(r => r['Рабочий день']);
+        if (sample) {
+            const parts = String(sample['Рабочий день']).split('.');
+            if (parts.length === 3 && `${parts[2]}-${parts[1].padStart(2, '0')}` === key) {
+                monthlyRecordsCache.set(key, existing);
+                return existing;
+            }
+        }
+    }
+    try {
+        const data = await fetchData(DATA_SOURCES.monthlyData(year, month));
+        const normalized = normalizeRecords(data);
+        monthlyRecordsCache.set(key, normalized);
+        return normalized;
+    } catch (err) {
+        // Будущий месяц или отсутствующий архив — не ошибка графика смен
+        return [];
+    }
+}
+
 async function loadShiftSchedule() {
     try {
         shiftLoading.classList.remove('hidden');
@@ -2492,8 +2665,21 @@ async function renderShiftCalendarForMonth(monthKey) {
             shiftInfoBlock.style.display = 'none';
         }
         
-        // Отображаем календарь (без информации о смене в ячейках)
-        renderShiftCalendarGrid(year, month, records, employeeShiftNumber);
+        // Загружаем табельное время за отображаемый месяц
+        const monthRecords = await getMonthlyRecordsSafe(year, month);
+        const timesheet = calculateMonthlyShiftTimesheet(monthRecords, currentUserData && currentUserData.name, employeeShiftNumber);
+        const isShift7 = String(employeeShiftNumber || '').trim() === '7';
+        const totalHoursEl = document.getElementById('shift-month-total-hours');
+        const workedDaysEl = document.getElementById('shift-month-worked-days');
+        const ruleHintEl = document.getElementById('shift-month-rule-hint');
+        const legendHoursEl = document.getElementById('shift-legend-hours');
+        if (totalHoursEl) totalHoursEl.textContent = formatTimesheetTotal(timesheet.totalSeconds);
+        if (workedDaysEl) workedDaysEl.textContent = String(timesheet.workedDays);
+        if (ruleHintEl) ruleHintEl.textContent = isShift7 ? 'Смена 12ч = 8ч (смена №7)' : 'Смена 12ч = 10,5ч';
+        if (legendHoursEl) legendHoursEl.textContent = isShift7 ? '8ч' : '10,5ч';
+
+        // Отображаем календарь (с табельным временем в ячейках)
+        renderShiftCalendarGrid(year, month, records, employeeShiftNumber, timesheet);
         
         const monthNames = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
         currentShiftMonthSpan.textContent = `${monthNames[month - 1]} ${year}`;
@@ -2510,7 +2696,7 @@ async function renderShiftCalendarForMonth(monthKey) {
     }
 }
 
-function renderShiftCalendarGrid(year, monthNum, records, employeeShiftNumber) {
+function renderShiftCalendarGrid(year, monthNum, records, employeeShiftNumber, timesheet) {
     shiftCalendar.innerHTML = '';
     
     // Заголовки дней недели
@@ -2639,6 +2825,16 @@ function renderShiftCalendarGrid(year, monthNum, records, employeeShiftNumber) {
         } else {
             el.style.color = 'var(--tg-hint-color)';
             el.title = 'Выходной';
+        }
+
+        const dayTimesheet = timesheet && timesheet.byDate ? timesheet.byDate[dateStr] : null;
+        if (dayTimesheet && dayTimesheet.workedSeconds > 0) {
+            const workedBadge = document.createElement('span');
+            workedBadge.className = 'shift-worked-hours';
+            workedBadge.textContent = formatTimesheetDayBadge(dayTimesheet.workedSeconds);
+            el.appendChild(workedBadge);
+            const rawNote = dayTimesheet.rawSeconds === SHIFT_FULL_DAY_SECONDS ? ' (смена 12:00)' : '';
+            el.title = `${el.title}\nОтработано по табелю: ${formatTimesheetTotal(dayTimesheet.workedSeconds)}${rawNote}`;
         }
         
         shiftCalendar.appendChild(el);
@@ -3325,6 +3521,7 @@ refreshBtn.addEventListener('click', async () => {
     refreshBtn.disabled = true;
     refreshBtn.textContent = 'Обновление...';
     try {
+        monthlyRecordsCache.clear();
         await loadUserData();
         showBanner('Данные обновлены', 'success', 3000);
     } catch (err) {
