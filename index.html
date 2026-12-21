@@ -408,6 +408,29 @@ select, input {
     font-weight: 600;
     vertical-align: middle;
 }
+
+.task-found-info {
+    font-size: 12px;
+    margin-top: 4px;
+    color: var(--tg-text-color);
+}
+
+.task-found-ok {
+    color: #2e7d32;
+    font-weight: 500;
+}
+
+.task-found-shortage {
+    color: #d97706;
+    font-weight: 600;
+}
+
+.task-found-hint {
+    margin-top: 3px;
+    font-size: 11px;
+    line-height: 1.35;
+    color: var(--tg-hint-color);
+}
 /* Стили для графика смен */
 .shift-day {
     background: #e3f2fd !important;
@@ -1237,7 +1260,7 @@ select, input {
 
     <h1>📊 Персональная панель</h1>
     <div class="version-row">
-        <div id="version-info" class="version-info">(🛠 V.1.4 🛠)</div>
+        <div id="version-info" class="version-info">(🛠 V.1.5 🛠)</div>
         <button id="openInfoModalBtn" class="info-pill-btn" type="button">ℹ Информация</button>
     </div>
 
@@ -1510,7 +1533,7 @@ select, input {
 </div>
 
 <div class="bottom-actions">
-    <a id="downloadAppBtn" class="download-app-btn" href="https://aip-77.github.io/SAIS-Panel-1.4-debug.apk" target="_blank" rel="noopener" download>📱 Скачать приложение для Android (v1.4)</a>
+    <a id="downloadAppBtn" class="download-app-btn" href="https://aip-77.github.io/SAIS-Panel-1.5-debug.apk" target="_blank" rel="noopener" download>📱 Скачать приложение для Android (v1.5)</a>
     <button id="clearCacheBtn" class="clear-cache-btn">🗑 Очистить кэш и перезапустить</button>
 </div>
 
@@ -1541,7 +1564,7 @@ select, input {
 // 1. КОНФИГУРАЦИЯ
 // ============================================
 // Версия приложения — должна совпадать с versionName в android/app/build.gradle
-const APP_VERSION = '1.4';
+const APP_VERSION = '1.5';
 
 const DATA_SOURCES = {
     staff: 'https://AIP-77.github.io/archive/staff.json',
@@ -1852,20 +1875,37 @@ function updateLastUpdate() {
 
 function updateVersionInfo() {
     if (!dataLastUpdated) {
-        versionInfo.textContent = '(🛠 V.1.4 🛠)';
+        versionInfo.textContent = '(🛠 V.1.5 🛠)';
         return;
     }
     try {
         const updateDate = new Date(dataLastUpdated);
-        versionInfo.innerHTML = `(🛠 V.1.4 | Данные: ${updateDate.toLocaleDateString('ru-RU')} ${updateDate.toLocaleTimeString('ru-RU', {hour: '2-digit', minute: '2-digit'})} 🛠)`;
+        versionInfo.innerHTML = `(🛠 V.1.5 | Данные: ${updateDate.toLocaleDateString('ru-RU')} ${updateDate.toLocaleTimeString('ru-RU', {hour: '2-digit', minute: '2-digit'})} 🛠)`;
     } catch (err) {
-        versionInfo.textContent = '(🛠 V.1.4 🛠)';
+        versionInfo.textContent = '(🛠 V.1.5 🛠)';
     }
 }
 
 // ============================================
 // 4. ГРУППИРОВКА ЗАДАЧ
 // ============================================
+function parseOptionalRussianNumber(value) {
+    if (value === null || value === undefined) return null;
+    const s = String(value).trim();
+    if (!s) return null;
+    const cleanStr = s.replace(/[^\d,\s\-−–]/g, '').replace(/\s/g, '').replace(',', '.');
+    if (!cleanStr || cleanStr === '-' || cleanStr === '−' || cleanStr === '–') return null;
+    const normalized = cleanStr.replace(/[−–]/g, '-');
+    const num = parseFloat(normalized);
+    return isNaN(num) ? null : num;
+}
+
+function formatQtyValue(num) {
+    if (num === null || num === undefined || isNaN(num)) return '0';
+    const rounded = Math.round(num * 100) / 100;
+    return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(2);
+}
+
 function groupTasksByType(tasks) {
     const groups = {};
     tasks.forEach(task => {
@@ -1874,6 +1914,8 @@ function groupTasksByType(tasks) {
             groups[workType] = {
                 tasks: [],
                 totalCount: 0,
+                totalFoundCount: 0,
+                hasFoundCount: false,
                 totalTime: 0,
                 totalPay: 0,
                 totalXisBonus: 0,
@@ -1881,6 +1923,13 @@ function groupTasksByType(tasks) {
             };
         }
         const count = parseFloat(task['Количество единиц'] || '0');
+        const foundCountRaw = getTaskField(task, [
+            'Найденое количество',
+            'Найденное количество',
+            'Найденое Количество',
+            'Найденное Количество'
+        ]);
+        const foundCount = parseOptionalRussianNumber(foundCountRaw);
         const time = task['Рабочее время'] || '00:00';
         const pay = parseRussianNumber(task['Расчетная сумма'] || '0');
         const xisBonus = parseRussianNumber(task['Доплата XIS'] || '0');
@@ -1890,6 +1939,7 @@ function groupTasksByType(tasks) {
         
         groups[workType].tasks.push({
             count: count,
+            foundCount: foundCount,
             time: time,
             pay: pay,
             xisBonus: xisBonus,
@@ -1914,6 +1964,10 @@ function groupTasksByType(tasks) {
         }
         
         groups[workType].totalCount += count;
+        if (foundCount !== null) {
+            groups[workType].hasFoundCount = true;
+            groups[workType].totalFoundCount += foundCount;
+        }
         groups[workType].totalTime += timeToSeconds(time);
         groups[workType].totalPay += (pay + xisBonus);
         groups[workType].totalXisBonus += xisBonus;
@@ -1973,6 +2027,13 @@ function renderGroupedTasks(tasks) {
         const groupCommentBadge = hasGroupManagerComment
             ? '<span class="task-manager-comment-badge">💬 Комментарий</span>'
             : '';
+        const groupHasShortage = group.hasFoundCount && group.tasks.some(t => t.foundCount !== null && t.foundCount < t.count);
+        const groupFoundSummaryHtml = group.hasFoundCount
+            ? `<div class="task-group-summary-item">
+        <span>📦</span>
+        <span class="${groupHasShortage ? 'task-found-shortage' : 'task-found-ok'}">Найдено: ${formatQtyValue(group.totalFoundCount)} ед.</span>
+        </div>`
+            : '';
         
         html += `
         <div class="task-group">
@@ -1984,6 +2045,7 @@ function renderGroupedTasks(tasks) {
         <span>📊</span>
         <span>${group.totalCount.toFixed(2)} ед.</span>
         </div>
+        ${groupFoundSummaryHtml}
         <div class="task-group-summary-item">
         <span>⏱️</span>
         <span>${totalTimeFormatted}</span>
@@ -2013,6 +2075,18 @@ function renderGroupedTasks(tasks) {
                 : '';
             
             const costCheckBadge = task.costCheck ? `<span style="display:inline-block;margin-left:8px;padding:2px 8px;border-radius:10px;background:#fee2e2;color:#b91c1c;font-size:11px;font-weight:600;vertical-align:middle;">Требуется проверка стоимости работы</span>` : '';
+            let foundCountHtml = '';
+            if (task.foundCount !== null) {
+                const shortage = Math.round((task.count - task.foundCount) * 100) / 100;
+                if (shortage > 0) {
+                    const assemblyHint = /сборк/i.test(workType)
+                        ? `<div class="task-found-hint">Оплата по найденному кол-ву; за недостающие ${formatQtyValue(shortage)} ед. — доплата 0,50 ₽/ед. за посещение адреса</div>`
+                        : '';
+                    foundCountHtml = `<div class="task-found-info"><span class="task-found-shortage">📦 Найдено: ${formatQtyValue(task.foundCount)} из ${formatQtyValue(task.count)} ед. (не найдено: ${formatQtyValue(shortage)} ед.)</span>${assemblyHint}</div>`;
+                } else {
+                    foundCountHtml = `<div class="task-found-info"><span class="task-found-ok">📦 Найдено: ${formatQtyValue(task.foundCount)} ед.</span></div>`;
+                }
+            }
             const managerCommentHtml = task.managerComment
                 ? `<div class="task-manager-comment"><strong>💬 Комментарий руководителя:</strong> ${escapeHtmlText(task.managerComment)}</div>`
                 : '';
@@ -2031,6 +2105,7 @@ function renderGroupedTasks(tasks) {
             </span>
             ${isViolation ? '<span style="color: #ff5722; font-size: 11px; margin-left: 8px;">⚠️</span>' : ''}
             </div>
+            ${foundCountHtml}
             ${(parseFloat(String(task.participants).replace(',', '.')) > parseFloat(String(task.normStaff).replace(',', '.'))) ? `<div class="task-time-info"><span style="color: #d71923;">👥 Участников: ${formatStaffCount(task.participants)} (по норме: ${formatStaffCount(task.normStaff)})</span></div>` : ''}
             </div>
             <div style="text-align: right;">
@@ -2948,7 +3023,7 @@ function isColorDark(color) {
 }
 
 const APP_INFO_URL = 'https://raw.githubusercontent.com/AIP-77/AIP-77.github.io/main/archive/info.json';
-const DEFAULT_APK_URL = 'https://aip-77.github.io/SAIS-Panel-1.4-debug.apk';
+const DEFAULT_APK_URL = 'https://aip-77.github.io/SAIS-Panel-1.5-debug.apk';
 const DEFAULT_ANNOUNCEMENT = 'С 1 июля 2026 вступили в силу новые расценки на оплату работ,\nа также изменились нормативы на некоторые виды работ.\n2026.07.07';
 
 let cachedAppInfo = null;
